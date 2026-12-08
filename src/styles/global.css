@@ -43,7 +43,13 @@ button {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 16px;
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding: 0 24px;
+  }
 }
 
 /* Surfaces */
@@ -163,10 +169,17 @@ button {
 /* Floating Capsule Navbar (detached from top edge) */
 .navbar-wrapper {
   position: sticky;
-  top: 16px;
+  top: 10px;
   z-index: 120;
-  padding: 14px 16px 0;
+  padding: 10px 12px 0;
   pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .navbar-wrapper {
+    top: 16px;
+    padding: 14px 16px 0;
+  }
 }
 
 .site-navbar {
@@ -202,9 +215,17 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 66px;
-  padding: 0 14px 0 22px;
-  gap: 16px;
+  height: 58px;
+  padding: 0 10px 0 14px;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .navbar-inner {
+    height: 66px;
+    padding: 0 14px 0 22px;
+    gap: 16px;
+  }
 }
 
 .brand-link {
@@ -261,6 +282,14 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+@media (max-width: 639px) {
+  .nav-actions .btn-ghost,
+  .nav-actions .btn-danger-outline,
+  .nav-actions .avatar-pill {
+    display: none;
+  }
 }
 
 .mobile-menu-btn {

@@ -54,19 +54,42 @@ const CORE_CARDS = [
   },
 ];
 
-const LAYER_TARGETS = [
+const LAYER_TARGETS_DESKTOP = [
   { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, zIndex: 40 },
-  { x: 26, y: 4, rotation: 0, scale: 0.945, opacity: 0.94, zIndex: 30 },
-  { x: 52, y: 8, rotation: 0, scale: 0.89, opacity: 0.82, zIndex: 20 },
-  { x: 78, y: 12, rotation: 0, scale: 0.835, opacity: 0.65, zIndex: 10 },
+  { x: 30, y: 0, rotation: 0, scale: 0.94, opacity: 0.96, zIndex: 30 },
+  { x: 58, y: 0, rotation: 0, scale: 0.88, opacity: 0.86, zIndex: 20 },
+  { x: 86, y: 0, rotation: 0, scale: 0.82, opacity: 0.72, zIndex: 10 },
 ];
 
-const SPREAD_TARGETS = [
-  { x: -92, y: 14, rotation: -7, scale: 0.88, opacity: 1, zIndex: 20 },
-  { x: -24, y: -4, rotation: -2.5, scale: 0.91, opacity: 1, zIndex: 30 },
-  { x: 46, y: 0, rotation: 2.5, scale: 0.91, opacity: 1, zIndex: 35 },
-  { x: 116, y: 16, rotation: 7, scale: 0.88, opacity: 1, zIndex: 25 },
+const LAYER_TARGETS_MOBILE = [
+  { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, zIndex: 40 },
+  { x: 18, y: 0, rotation: 0, scale: 0.95, opacity: 0.96, zIndex: 30 },
+  { x: 34, y: 0, rotation: 0, scale: 0.9, opacity: 0.86, zIndex: 20 },
+  { x: 50, y: 0, rotation: 0, scale: 0.85, opacity: 0.72, zIndex: 10 },
 ];
+
+const SPREAD_TARGETS_DESKTOP = [
+  { x: -92, y: 6, rotation: -6, scale: 0.88, opacity: 1, zIndex: 20 },
+  { x: -24, y: -6, rotation: -2, scale: 0.91, opacity: 1, zIndex: 30 },
+  { x: 46, y: -2, rotation: 2, scale: 0.91, opacity: 1, zIndex: 35 },
+  { x: 116, y: 8, rotation: 6, scale: 0.88, opacity: 1, zIndex: 25 },
+];
+
+const SPREAD_TARGETS_MOBILE = [
+  { x: -14, y: 4, rotation: -3.5, scale: 0.93, opacity: 1, zIndex: 20 },
+  { x: -4, y: -2, rotation: -1.5, scale: 0.95, opacity: 1, zIndex: 30 },
+  { x: 8, y: 0, rotation: 1.5, scale: 0.95, opacity: 1, zIndex: 35 },
+  { x: 18, y: 6, rotation: 3.5, scale: 0.93, opacity: 1, zIndex: 25 },
+];
+
+function getDeckTargets() {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  return {
+    layers: isMobile ? LAYER_TARGETS_MOBILE : LAYER_TARGETS_DESKTOP,
+    spreads: isMobile ? SPREAD_TARGETS_MOBILE : SPREAD_TARGETS_DESKTOP,
+    sweepOutX: isMobile ? -76 : -148,
+  };
+}
 
 function CardTopBanner({ variant, gradientId }) {
   return (
@@ -181,35 +204,45 @@ export function BentoFeaturesSection() {
         },
       });
 
-      cardRefs.current.forEach((el, idx) => {
-        if (!el) return;
-        const target = LAYER_TARGETS[idx];
-        gsap.set(el, {
-          x: target.x,
-          y: target.y,
-          rotation: target.rotation,
-          scale: target.scale,
-          opacity: target.opacity,
-          zIndex: target.zIndex,
-          force3D: true,
+      const applyPositions = () => {
+        const { layers } = getDeckTargets();
+        const currentActive = activeRef.current;
+        cardRefs.current.forEach((el, idx) => {
+          if (!el) return;
+          const pos = (idx - currentActive + total) % total;
+          const target = layers[pos];
+          gsap.set(el, {
+            x: target.x,
+            y: target.y,
+            rotation: target.rotation,
+            scale: target.scale,
+            opacity: target.opacity,
+            zIndex: target.zIndex,
+            force3D: true,
+          });
         });
-      });
+      };
+
+      applyPositions();
+      window.addEventListener('resize', applyPositions);
+      return () => window.removeEventListener('resize', applyPositions);
     }, sectionRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [total]);
 
   // Spread cards smoothly on hover; smoothly glide back into layered stack on leave
   useEffect(() => {
     const ctx = gsap.context(() => {
       const currentActive = activeRef.current;
+      const { layers, spreads } = getDeckTargets();
 
       cardRefs.current.forEach((el, idx) => {
         if (!el) return;
         const pos = (idx - currentActive + total) % total;
 
         if (isDeckHovered) {
-          const spread = SPREAD_TARGETS[pos];
+          const spread = spreads[pos];
           const isFocusCard = hoveredCardIdx === idx;
           gsap.set(el, { zIndex: isFocusCard ? 80 : spread.zIndex });
           gsap.to(el, {
@@ -224,7 +257,7 @@ export function BentoFeaturesSection() {
             overwrite: 'auto',
           });
         } else {
-          const stack = LAYER_TARGETS[pos];
+          const stack = layers[pos];
           gsap.set(el, { zIndex: stack.zIndex });
           gsap.to(el, {
             x: stack.x,
@@ -258,6 +291,7 @@ export function BentoFeaturesSection() {
 
       const outgoingIdx = direction === 'next' ? currentIdx : nextIdx;
       const outgoingEl = cardRefs.current[outgoingIdx];
+      const { layers, sweepOutX } = getDeckTargets();
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -268,7 +302,7 @@ export function BentoFeaturesSection() {
       if (direction === 'next' && outgoingEl) {
         // Step 1: Front card glides smoothly left along an upward arc to clear the deck
         tl.to(outgoingEl, {
-          x: -148,
+          x: sweepOutX,
           y: -12,
           rotation: -5,
           scale: 0.95,
@@ -282,7 +316,7 @@ export function BentoFeaturesSection() {
         cardRefs.current.forEach((el, idx) => {
           if (!el || idx === outgoingIdx) return;
           const pos = (idx - nextIdx + total) % total;
-          const target = LAYER_TARGETS[pos];
+          const target = layers[pos];
           tl.set(el, { zIndex: target.zIndex }, 0.16).to(
             el,
             {
@@ -300,7 +334,7 @@ export function BentoFeaturesSection() {
         });
 
         // Step 2: Outgoing card tucks cleanly behind and glides into the back slot
-        const backTarget = LAYER_TARGETS[total - 1];
+        const backTarget = layers[total - 1];
         tl.set(outgoingEl, { zIndex: backTarget.zIndex }, 0.36).to(
           outgoingEl,
           {
@@ -317,9 +351,9 @@ export function BentoFeaturesSection() {
         );
       } else if (outgoingEl) {
         // Reverse: back card sweeps left smoothly from behind and settles in front
-        const frontTarget = LAYER_TARGETS[0];
+        const frontTarget = layers[0];
         tl.to(outgoingEl, {
-          x: -148,
+          x: sweepOutX,
           y: -12,
           rotation: -5,
           scale: 0.95,
@@ -343,7 +377,7 @@ export function BentoFeaturesSection() {
         cardRefs.current.forEach((el, idx) => {
           if (!el || idx === outgoingIdx) return;
           const pos = (idx - nextIdx + total) % total;
-          const target = LAYER_TARGETS[pos];
+          const target = layers[pos];
           tl.set(el, { zIndex: target.zIndex }, 0.16).to(
             el,
             {
